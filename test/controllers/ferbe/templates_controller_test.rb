@@ -59,6 +59,24 @@ module Ferbe
       end
     end
 
+    test "rejection of editor for javascript url" do
+      Tempfile.create(["test", ".html.erb"], Rails.root.join("app/views")) do |file|
+        get edit_template_url,
+          params: {template: {path: file.path, render_path: [file.path]}, url: "javascript:alert(document.domain)"}
+
+        assert_response :bad_request
+      end
+    end
+
+    test "rejection of editor for url with leading whitespace" do
+      Tempfile.create(["test", ".html.erb"], Rails.root.join("app/views")) do |file|
+        get edit_template_url,
+          params: {template: {path: file.path, render_path: [file.path]}, url: " javascript:alert(document.domain)"}
+
+        assert_response :bad_request
+      end
+    end
+
     test "rejection of editor for invalid template" do
       invalid_path = "some/invalid/file.txt"
       get edit_template_url,
