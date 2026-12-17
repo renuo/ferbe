@@ -77,11 +77,45 @@ module Ferbe
       end
     end
 
+    test "edit_locally opens a valid path with an EDITOR that has arguments" do
+      Tempfile.create(["test", ".erb"], Rails.root.join("app/views")) do |file|
+        with_editor("true --wait") do
+          post edit_locally_template_url, params: {template: {path: file.path}}
+        end
+
+        assert_response :ok
+      end
+    end
+
+    test "edit_locally does not run shell code smuggled into the path" do
+      Tempfile.create(["test", ".erb"], Rails.root.join("app/views")) do |file|
+        Dir.mktmpdir do |dir|
+          injected_path = File.join(Rails.root, "app/views", "$(touch injected)", "..", File.basename(file.path))
+
+          with_editor("true") do
+            Dir.chdir(dir) { post edit_locally_template_url, params: {template: {path: injected_path}} }
+          end
+
+          assert_not File.exist?(File.join(dir, "injected"))
+        end
+      end
+    end
+
     test "rejection of editor for invalid template" do
       invalid_path = "some/invalid/file.txt"
       get edit_template_url,
         params: {template: {path: invalid_path, render_path: [invalid_path]}, url: "http://example.com"}
       assert_response :bad_request
+    end
+
+    private
+
+    def with_editor(editor)
+      original_editor = ENV["EDITOR"]
+      ENV["EDITOR"] = editor
+      yield
+    ensure
+      ENV["EDITOR"] = original_editor
     end
   end
 end
