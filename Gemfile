@@ -17,7 +17,8 @@ end
 
 group :test do
   gem "simplecov", require: false
-  gem "capybara"
+  # Chrome 158 support is merged but unreleased after 3.40.0 (teamcapybara/capybara#2868)
+  gem "capybara", github: "teamcapybara/capybara", ref: "2171fc39b83c8711bd7d9db84785e729f4c5f466"
   gem "selenium-webdriver"
 end
 
