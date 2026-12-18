@@ -2,7 +2,7 @@ module Ferbe
   class TemplatesController < ApplicationController
     def edit
       template = edit_params[:template]
-      return head :bad_request unless valid_path? template[:path]
+      return head :bad_request unless valid_path?(template[:path]) && valid_url?(edit_params[:url])
 
       @template = {
         content: File.read(template[:path]),
@@ -50,6 +50,12 @@ module Ferbe
       File.readable?(expanded_path) &&
         view_path?(expanded_path) &&
         expanded_path.ends_with?(".erb")
+    end
+
+    def valid_url?(url)
+      %w[http https].include?(URI.parse(url).scheme)
+    rescue URI::InvalidURIError
+      false
     end
 
     def view_path?(path)
