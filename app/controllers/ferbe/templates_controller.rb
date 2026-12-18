@@ -1,3 +1,5 @@
+require "shellwords"
+
 module Ferbe
   class TemplatesController < ApplicationController
     def edit
@@ -17,9 +19,10 @@ module Ferbe
     def edit_locally
       template_params = params.require(:template).permit(:path)
 
-      if valid_path? template_params[:path]
-        editor_path = ENV["EDITOR"]
-        head :ok if system("#{editor_path} #{template_params[:path]}")
+      editor = Shellwords.split(ENV["EDITOR"].to_s)
+
+      if editor.any? && valid_path?(template_params[:path])
+        head :ok if system(*editor, File.expand_path(template_params[:path]))
       else
         head :bad_request
       end
